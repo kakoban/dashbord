@@ -14,6 +14,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;fl
 h1{font-size:20px;margin:0}.sub{color:var(--mut);font-size:13px;margin-top:4px}
 button{font:inherit;background:var(--pri);color:#fff;border:0;border-radius:8px;padding:8px 16px;cursor:pointer}
 button:disabled{opacity:.6}
+.btn{display:inline-block;font:inherit;background:var(--card);color:var(--pri);border:1px solid var(--pri);border-radius:8px;padding:7px 16px;text-decoration:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+td a{color:var(--pri);text-decoration:none}td a:hover{text-decoration:underline}
 .grid{display:grid;gap:12px}.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
 .k{color:var(--mut);font-size:12px}.v{font-size:26px;font-weight:700;margin-top:4px}.s{font-size:12px;color:var(--mut)}
@@ -35,7 +38,7 @@ th,td{padding:8px;text-align:start;border-bottom:1px solid var(--bd);white-space
 <body>
 <header>
  <div><h1>داشبورد گزارش پیشرفت واحد اجرا</h1><div class="sub" id="sub">در حال بارگذاری…</div></div>
- <button id="btn">بروزرسانی</button>
+ <div class="acts"><a class="btn" id="sheetlink" target="_blank" rel="noopener">باز کردن / ویرایش شیت ↗</a><button id="btn">بروزرسانی</button></div>
 </header>
 <div id="err"></div>
 <div class="grid kpis" id="kpis"></div>
@@ -56,6 +59,8 @@ const SHEET_ID = "1WpZiwR-0zAIVAu9kQKuHoNV6bF4KcwOGVuzxpcZegiY";
 const GID = "0";
 const AUTO_REFRESH_SEC = 120; // 0 = خاموش
 // ===================
+const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?gid=${GID}#gid=${GID}`;
+const rowUrl = r => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?gid=${GID}#gid=${GID}&range=A${r}`;
 const URL_CSV = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}`;
 
 function parseCSV(t){const r=[];let row=[],c="",q=false;
@@ -68,8 +73,8 @@ const num=s=>{const n=parseFloat(String(s||"").replace(/[,٪%\s]/g,"").replace(/
 function toData(rows){
  const h=rows.findIndex(r=>(r[0]||"").includes("کد WBS"));
  if(h<0)throw new Error("ردیف سرستون «کد WBS» در شیت پیدا نشد");
- return rows.slice(h+1).filter(r=>r[0]&&!r[0].includes("جمع")).map(r=>({
-  c:r[0],a:r[1],d:r[2],n:r[3],u:r[4],boq:num(r[5]),cum:num(r[8]),w:num(r[9]),ap:num(r[10]),pp:num(r[11]),spi:num(r[12]),
+ return rows.slice(h+1).map((r,i)=>[r,h+2+i]).filter(([r])=>r[0]&&!r[0].includes("جمع")).map(([r,row])=>({
+  row,c:r[0],a:r[1],d:r[2],n:r[3],u:r[4],boq:num(r[5]),cum:num(r[8]),w:num(r[9]),ap:num(r[10]),pp:num(r[11]),spi:num(r[12]),
   fa:r[16],m:num(r[17]),h:num(r[18]),ncr:num(r[19]),hse:num(r[20]),st:r[21]||"",r:(r[22]||"").replace(/^—$/,""),x:(r[23]||"").replace(/^—$/,"")}))}
 
 const f=(n,d=0)=>Number(n).toLocaleString('fa-IR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -94,7 +99,7 @@ function render(D){
  $('risks').innerHTML=D.filter(x=>x.r).map(x=>`<div class="risk"><b>${x.a}:</b> ${x.r}<small>${x.x}</small></div>`).join('')||'موردی ثبت نشده';
  const stc=s=>s.includes('به‌موقع')?'ok':s.includes('جزئی')?'warn':'bad';
  $('tbl').innerHTML='<tr><th>کد WBS</th><th>ناحیه</th><th>دیسیپلین</th><th>کمیت (انجام/کل)</th><th>وزن</th><th>واقعی</th><th>برنامه</th><th>SPI</th><th>پایان واقعی/پیش‌بینی</th><th>NCR</th><th>وضعیت</th></tr>'+
-  D.map(x=>`<tr><td>${x.c}</td><td>${x.a}</td><td>${x.d}</td><td>${f(x.cum)} / ${f(x.boq)} ${x.u}</td><td>${f(x.w,1)}٪</td><td>${f(x.ap,1)}٪</td><td>${f(x.pp,1)}٪</td><td class="${sc(x.spi)}">${f(x.spi,2)}</td><td>${x.fa}</td><td>${f(x.ncr)}</td><td><span class="pill" style="background:${cv(stc(x.st))}">${x.st}</span></td></tr>`).join('');
+  D.map(x=>`<tr><td><a href="${rowUrl(x.row)}" target="_blank" rel="noopener" title="باز کردن این ردیف در شیت">${x.c} ↗</a></td><td>${x.a}</td><td>${x.d}</td><td>${f(x.cum)} / ${f(x.boq)} ${x.u}</td><td>${f(x.w,1)}٪</td><td>${f(x.ap,1)}٪</td><td>${f(x.pp,1)}٪</td><td class="${sc(x.spi)}">${f(x.spi,2)}</td><td>${x.fa}</td><td>${f(x.ncr)}</td><td><span class="pill" style="background:${cv(stc(x.st))}">${x.st}</span></td></tr>`).join('');
 }
 async function load(){
  const b=$('btn');b.disabled=true;b.textContent='در حال بروزرسانی…';$('err').style.display='none';
@@ -108,6 +113,7 @@ async function load(){
  }catch(e){$('err').style.display='block';$('err').textContent='خطا در دریافت داده از گوگل‌شیت: '+e.message;$('sub').textContent='بروزرسانی ناموفق'}
  b.disabled=false;b.textContent='بروزرسانی';
 }
+$('sheetlink').href=SHEET_URL;
 $('btn').onclick=load;load();
 if(AUTO_REFRESH_SEC>0)setInterval(load,AUTO_REFRESH_SEC*1000);
 </script>
